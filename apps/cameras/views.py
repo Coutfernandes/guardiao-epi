@@ -6,6 +6,7 @@ from django.http import StreamingHttpResponse
 from .models import Camera, ConfiguracaoEPI
 from .serializers import CameraSerializer, ConfiguracaoEPISerializer
 from .services import verificar_camera, verificar_todas_cameras
+from apps.cameras.services import normalizar_fonte
 from apps.authentication.utils import registrar_log
 
 
@@ -38,7 +39,7 @@ CORES = {
 def gerar_frames(url_stream, camera_id=None):
     from apps.deteccao.services import carregar_modelo_epi
     
-    cap = cv2.VideoCapture(url_stream)
+    cap = cv2.VideoCapture(normalizar_fonte(url_stream))
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
     model_epi = carregar_modelo_epi()
     

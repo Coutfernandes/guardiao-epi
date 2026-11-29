@@ -3,6 +3,7 @@ import os
 import uuid
 from ultralytics import YOLO
 from django.conf import settings
+from apps.cameras.services import normalizar_fonte
 
 model_pessoas = None
 model_epi = None
@@ -43,7 +44,7 @@ def carregar_modelo_epi():
 
 
 def capturar_frame(url_stream):
-    cap = cv2.VideoCapture(url_stream)
+    cap = cv2.VideoCapture(normalizar_fonte(url_stream))
     ret, frame = cap.read()
     cap.release()
     if ret:

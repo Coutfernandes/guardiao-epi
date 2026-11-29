@@ -3,6 +3,11 @@ import threading
 from .models import Camera
 
 
+def normalizar_fonte(url_stream):
+    fonte = str(url_stream).strip()
+    return int(fonte) if fonte.isdigit() else fonte
+
+
 def verificar_camera(camera_id):
     """
     Tenta conectar ao stream RTSP da camera.
@@ -10,7 +15,7 @@ def verificar_camera(camera_id):
     """
     try:
         camera = Camera.objects.get(id=camera_id)
-        cap = cv2.VideoCapture(camera.url_stream)
+        cap = cv2.VideoCapture(normalizar_fonte(camera.url_stream))
 
         if cap.isOpened():
             camera.status = 'online'

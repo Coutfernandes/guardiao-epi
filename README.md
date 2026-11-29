@@ -32,8 +32,8 @@ O sistema roda localmente: o Django captura o video da webcam do notebook (ou, o
 
 - 🎯 **Deteccao em Tempo Real** — YOLOv8 detecta EPIs (ver metricas do modelo abaixo)
 - 📷 **Stream ao Vivo** — visualize o video com bounding boxes diretamente no dashboard
-- 🚨 **Alertas Automaticos** — O Dashboard atualiza alertas e ocorrencias a cada 30 segundos
-- 📊 **Dashboard Interativo** — indicadores de conformidade e status das cameras, atualizado a cada 30 segundos
+- 🚨 **Alertas Automaticos** — O Dashboard atualiza alertas e ocorrencias a cada 5 segundos
+- 📊 **Dashboard Interativo** — indicadores de conformidade e status das cameras, atualizado a cada 5 segundos
 - 📄 **Relatorios em PDF** — exportacao de dados de ocorrencias com um clique
 - ⚙️ **Configuracao por Camera** — defina quais EPIs sao obrigatorios por camera. A tela de EPIs obrigatorios por camera salva as escolhas, mas elas ainda nao filtram o que e gravado no stream e no agente
 - 🔒 **Autenticacao JWT** — login obrigatorio para acessar a API, exceto /api/deteccao/receber/, usado pelo agente. O perfil (administrador ou supervisor) e gravado no cadastro e devolvido no login; a restricao de acoes por perfil ainda nao esta implementada.
@@ -82,14 +82,14 @@ Webcam do notebook (indice 0) ou camera IP (RTSP)
 Django (localhost:8000)
   ├── Stream MJPEG: /api/cameras/ID/stream/
   ├── YOLOv8: deteccao de EPIs e pessoas
-  ├── monitor.py: grava ocorrencias e alertas (cooldown de 2 min)
+  ├── monitor.py: grava ocorrencias e alertas (cooldown de 30 segundos)
   └── SQLite (db.sqlite3)
         ↓ API REST + JWT
 React 19 + Vite (localhost:5173)
   └── Dashboard, Cameras, Alertas, Relatorios
 ```
 
-> Pelo stream do Django, as ocorrencias so sao gravadas enquanto ele esta aberto no **Dashboard** ou em **Cameras**. Cooldown: 2 minutos para `epi_ausente` e `conformidade`, e 24 horas para `equipment_fault`.
+> Pelo stream do Django, as ocorrencias so sao gravadas enquanto ele esta aberto no **Dashboard** ou em **Cameras**. Cooldown: 30 segundos para `epi_ausente` e `conformidade`, e 24 horas para `equipment_fault`.
 
 ---
 

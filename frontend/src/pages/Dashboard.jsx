@@ -49,7 +49,7 @@ export default function Dashboard() {
   useEffect(() => {
     const inicializar = async () => { await carregarDados() }
     inicializar()
-    const intervalo = setInterval(carregarDados, 30000)
+    const intervalo = setInterval(carregarDados, 5000)
     return () => clearInterval(intervalo)
   }, [carregarDados])
 

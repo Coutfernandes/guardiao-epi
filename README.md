@@ -32,11 +32,11 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 
 - 🎯 **Deteccao em Tempo Real** — YOLOv8 detecta EPIs (ver metricas do modelo abaixo)
 - 📷 **Stream ao Vivo** — visualize o video com bounding boxes diretamente no dashboard
-- 🚨 **Alertas Automaticos** — notificacoes instantaneas quando EPIs estao ausentes
+- 🚨 **Alertas Automaticos** — O Dashboard atualiza alertas e ocorrencias a cada 30 segundos
 - 📊 **Dashboard Interativo** — indicadores de conformidade e status das cameras em tempo real
 - 📄 **Relatorios em PDF** — exportacao de dados de ocorrencias com um clique
-- ⚙️ **Configuracao por Camera** — defina quais EPIs sao obrigatorios por setor
-- 🔒 **RBAC** — controle de acesso com perfis Administrador e Supervisor
+- ⚙️ **Configuracao por Camera** — defina quais EPIs sao obrigatorios por setor. A tela de EPIs obrigatorios por camera salva as escolhas, mas elas ainda nao filtram o que e gravado
+- 🔒 **Autenticacao JWT** — login obrigatorio para acessar a API. O perfil (administrador ou supervisor) e gravado no cadastro e devolvido no login; a restricao de acoes por perfil ainda nao esta implementada.
 - 📝 **Log de Auditoria** — rastreamento completo de acoes dos usuarios
 - 🌐 **Edge Computing** — processamento de IA local, dados na nuvem
 - 💻 **Execução 100% local** — Django, React e SQLite, com a webcam do notebook ou uma câmera IP
@@ -49,7 +49,7 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 |---------|-----|
 | 🖥️ Frontend (Dashboard) | http://localhost:5173 |
 | 🔌 Backend (API REST) | http://localhost:8000/api |
-| ⚙️ Admin Django |  |
+| ⚙️ Admin Django | http://localhost:8000/admin/ |
 
 ---
 
@@ -66,16 +66,12 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8.0-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Axios](https://img.shields.io/badge/Axios-Latest-5A29E4?style=flat-square)
-![Lucide](https://img.shields.io/badge/Lucide_React-0.383-F56565?style=flat-square)
+![Lucide](https://img.shields.io/badge/Lucide_React-1.12.0-F56565?style=flat-square)
 
 ### Inteligencia Artificial
 ![YOLOv8](https://img.shields.io/badge/YOLOv8n-Ultralytics-FF6B35?style=flat-square)
 ![OpenCV](https://img.shields.io/badge/OpenCV-4.13-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
-
-### Infraestrutura
-![Nginx](https://img.shields.io/badge/Nginx-1.18-009639?style=flat-square&logo=nginx&logoColor=white)
-![Let's Encrypt](https://img.shields.io/badge/SSL-Let's_Encrypt-003A70?style=flat-square)
 
 ---
 
@@ -93,6 +89,8 @@ Django (localhost:8000)
 React 19 + Vite (localhost:5173)
   └── Dashboard, Cameras, Alertas, Relatorios
 ```
+
+> Pelo stream do Django, as ocorrencias so sao gravadas enquanto ele esta aberto no **Dashboard** ou em **Cameras**. Cooldown: 2 minutos para `epi_ausente` e `conformidade`, e 24 horas para `equipment_fault`.
 
 ---
 
@@ -112,6 +110,8 @@ React 19 + Vite (localhost:5173)
 | Épocas | 30 | 30 |
 
 > **Nota:** o modelo atual foi retreinado no Google Colab (YOLOv8n, 30 épocas, imgsz=640, dataset PPEKit versão 1 com 1.079 imagens e 10 classes). A classe `no shoes` teve apenas 1 exemplo na validação, e a métrica dela não é confiável.
+
+As métricas foram medidas com imagens de 640 pixels, e o stream do Django roda a inferência em 320.
 
 ### Classes Detectadas
 
@@ -187,7 +187,17 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-**7. Instale e inicie o frontend**
+**7. Configure o frontend**
+
+Na raiz do projeto, crie o arquivo `frontend/.env`:
+
+```powershell
+Set-Content -Path frontend\.env -Value "VITE_API_URL=http://localhost:8000/api"
+```
+
+Sem esse arquivo, o video nao aparece. Se o `npm run dev` ja estiver rodando, reinicie-o depois de criar o arquivo.
+
+**8. Instale e inicie o frontend**
 
 ```bash
 cd frontend
@@ -195,11 +205,17 @@ npm install
 npm run dev
 ```
 
-**8. Acesse no navegador**
+**9. Acesse no navegador**
 
 ```
 http://localhost:5173
 ```
+
+### Stream ao vivo
+
+Cadastre a camera em **Cameras > Adicionar** com **URL Stream** `0` (webcam do notebook) ou com a URL RTSP da camera IP.
+
+A camera nova comeca **offline**. Clique no icone de Wi-Fi (**verificar**): com a camera online, o video aparece.
 
 ### 🐳 Deploy com Docker
 
@@ -215,26 +231,13 @@ O agente e um script independente que roda no notebook com acesso a camera:
 
 O arquivo `agente_guardiao.py` ja esta na raiz do projeto clonado, e o `requirements.txt` cobre as dependencias.
 
-```bash
-# Crie a pasta de modelos e copie o epi_detector.pt
-mkdir models
-# Copie o epi_detector.pt para a pasta models/
-```
-
 ### Execucao do Agente (opcional)
 
 > ⚠️ O agente ainda **nao** aceita webcam: o `--rtsp` e lido como texto, e o OpenCV nao abre a webcam com `"0"`. A webcam funciona pelo stream do Django.
 
 ```bash
-python agente_guardiao.py \
-  --rtsp "rtsp://USUARIO:SENHA@192.168.0.14:554/cam/realmonitor?channel=1&subtype=1" \
-  --django "http://localhost:8000/api/deteccao/receber/" \
-  --camera-id 1
+python agente_guardiao.py --rtsp "rtsp://USUARIO:SENHA@192.168.0.14:554/cam/realmonitor?channel=1&subtype=1" --django "http://localhost:8000/api/deteccao/receber/" --camera-id 1
 ```
-
-### Stream ao vivo
-
-Cadastre a camera em **Cameras > Adicionar** com **URL Stream** `0` (webcam do notebook) ou com a URL RTSP da camera IP.
 
 ---
 
@@ -269,7 +272,7 @@ Cadastre a camera em **Cameras > Adicionar** com **URL Stream** `0` (webcam do n
 | Metodo | Endpoint | Descricao |
 |--------|----------|-----------|
 | POST | `/api/auth/login/` | Login — retorna tokens JWT |
-| POST | `/api/auth/logout/` | Logout — invalida refresh token |
+| POST | `/api/auth/logout/` | O logout limpa a sessao no navegador. A invalidacao do refresh token no servidor exige o app token_blacklist do SimpleJWT, que nao esta instalado. |
 | GET | `/api/cameras/` | Listar cameras |
 | POST | `/api/cameras/{id}/verificar/` | Verificar status RTSP |
 | GET | `/api/cameras/{id}/stream/` | Stream MJPEG ao vivo |
@@ -311,7 +314,6 @@ Este projeto esta sob a licenca MIT. Veja o arquivo [LICENSE](LICENSE.) para mai
 
 - Dataset [PPEKit](https://universe.roboflow.com/tprashant1729/ppekit) disponibilizado no Roboflow Universe
 - [Ultralytics YOLOv8](https://ultralytics.com) pelo framework de deteccao de objetos
-- [Let's Encrypt](https://letsencrypt.org) pelo certificado SSL gratuito
 - Icones por [Lucide Icons](https://lucide.dev)
 
 ---

@@ -1,5 +1,4 @@
 from django.http import HttpResponse, JsonResponse
-from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from rest_framework import viewsets, status
@@ -15,12 +14,9 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import cm
 from .models import Ocorrencia, Alerta
 from .serializers import OcorrenciaSerializer, AlertaSerializer
-from .services import processar_camera, gerar_alerta
+from .services import processar_camera, registrar_deteccao
 from apps.cameras.models import Camera
 import json
-import base64
-import uuid
-import os
 
 
 class OcorrenciaViewSet(viewsets.ReadOnlyModelViewSet):
@@ -90,67 +86,16 @@ def receber_deteccao_api(request):
     try:
         dados = json.loads(request.body)
 
-        camera_id = dados.get('camera_id')
-        tipo = dados.get('tipo')
-        status_ocorrencia = dados.get('status_ocorrencia')
-        pessoas_detectadas = dados.get('pessoas_detectadas', 0)
-        epis_ausentes = dados.get('epis_ausentes', [])
-        frame_b64 = dados.get('frame_b64', '')
-        status_camera = dados.get('status_camera', 'online')
-
-        camera = Camera.objects.get(id=camera_id)
-        camera.status = status_camera
-        camera.save()
-
-        if tipo == 'ignorar':
-            return JsonResponse({'status': 'ignorado'})
-
-        # Cooldown 24h para equipment_fault - registra apenas 1 por dia por camera
-        if tipo == 'equipment_fault':
-            from django.utils import timezone
-            from datetime import timedelta
-            ja_existe = Ocorrencia.objects.filter(
-                camera=camera,
-                tipo='equipment_fault',
-                criado_em__gte=timezone.now() - timedelta(hours=24)
-            ).exists()
-            if ja_existe:
-                return JsonResponse({'status': 'ignorado', 'motivo': 'cooldown equipment_fault'})
-
-        # Cooldown 2 minutos para epi_ausente e conformidade
-        if tipo in ['epi_ausente', 'conformidade']:
-            from django.utils import timezone
-            from datetime import timedelta
-            ja_existe = Ocorrencia.objects.filter(
-                camera=camera,
-                tipo=tipo,
-                criado_em__gte=timezone.now() - timedelta(minutes=2)
-            ).exists()
-            if ja_existe:
-                return JsonResponse({'status': 'ignorado', 'motivo': 'cooldown ocorrencia'})
-            
-        frame_path = ''
-        if frame_b64:
-            pasta = os.path.join(settings.BASE_DIR, 'media', 'frames')
-            os.makedirs(pasta, exist_ok=True)
-            nome = f'{uuid.uuid4()}.jpg'
-            caminho = os.path.join(pasta, nome)
-            with open(caminho, 'wb') as f:
-                f.write(base64.b64decode(frame_b64))
-            frame_path = f'media/frames/{nome}'
-
-        ocorrencia = Ocorrencia.objects.create(
-            camera=camera,
-            tipo=tipo,
-            status=status_ocorrencia,
-            epis_ausentes=epis_ausentes,
-            frame_path=frame_path,
-            pessoas_detectadas=pessoas_detectadas,
+        resultado = registrar_deteccao(
+            camera_id=dados.get('camera_id'),
+            tipo=dados.get('tipo'),
+            status_ocorrencia=dados.get('status_ocorrencia'),
+            pessoas_detectadas=dados.get('pessoas_detectadas', 0),
+            epis_ausentes=dados.get('epis_ausentes', []),
+            frame_b64=dados.get('frame_b64', ''),
+            status_camera=dados.get('status_camera', 'online'),
         )
-
-        if tipo in ['epi_ausente', 'equipment_fault']:
-            gerar_alerta(camera, ocorrencia)
-        return JsonResponse({'status': 'ok', 'ocorrencia_id': ocorrencia.id})
+        return JsonResponse(resultado)
 
     except Camera.DoesNotExist:
         return JsonResponse({'erro': 'Camera nao encontrada'}, status=404)

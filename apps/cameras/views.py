@@ -51,12 +51,20 @@ def gerar_frames(url_stream, camera_id=None):
     
     contador = 0
     ultimo_resultado = []
+    from apps.deteccao.monitor import MonitorStream
+    monitor = MonitorStream(camera_id)
 
     while True:
         ret, frame = cap.read()
         if not ret:
+            if monitor.leitura_falhou():
+                cap.release()
+                cap = cv2.VideoCapture(normalizar_fonte(url_stream))
+                cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                continue
             break
 
+        monitor.leitura_ok()
         contador += 1
 
         if contador % 10 == 0:
@@ -68,6 +76,9 @@ def gerar_frames(url_stream, camera_id=None):
         h_orig, w_orig = frame.shape[:2]
         escala_x = w_orig / 320
         escala_y = h_orig / 320
+        
+        if contador % 10 == 0:
+            monitor.analisar(frame, resultados)
         
         for r in resultados:
             for box in r.boxes:

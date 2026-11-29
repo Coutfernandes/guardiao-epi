@@ -1,12 +1,16 @@
+import base64
 import cv2
 import os
+import threading
 import uuid
 from ultralytics import YOLO
 from django.conf import settings
+from apps.cameras.models import Camera
 from apps.cameras.services import normalizar_fonte
 
 model_pessoas = None
 model_epi = None
+_registro_lock = threading.Lock()
 
 CLASSES_EPI = {
     0: 'gloves',
@@ -129,6 +133,69 @@ def gerar_alerta(camera, ocorrencia):
         mensagem=mensagem,
     )
     return alerta
+
+def registrar_deteccao(camera_id, tipo, status_ocorrencia, pessoas_detectadas=0,
+                       epis_ausentes=(), frame_b64='', status_camera='online'):
+    """
+    Ponto unico de registro (endpoint e stream): atualiza o status da camera,
+    aplica os cooldowns, cria a Ocorrencia e gera o alerta.
+    Levanta Camera.DoesNotExist se a camera nao existir.
+    """
+    from .models import Ocorrencia
+    from django.utils import timezone
+    from datetime import timedelta
+
+    # O lock evita que duas threads passem juntas pela checagem de cooldown
+    with _registro_lock:
+        camera = Camera.objects.get(id=camera_id)
+        camera.status = status_camera
+        camera.save()
+
+        if tipo == 'ignorar':
+            return {'status': 'ignorado'}
+
+        # Cooldown 24h para equipment_fault - registra apenas 1 por dia por camera
+        if tipo == 'equipment_fault':
+            ja_existe = Ocorrencia.objects.filter(
+                camera=camera,
+                tipo='equipment_fault',
+                criado_em__gte=timezone.now() - timedelta(hours=24)
+            ).exists()
+            if ja_existe:
+                return {'status': 'ignorado', 'motivo': 'cooldown equipment_fault'}
+
+        # Cooldown 2 minutos para epi_ausente e conformidade
+        if tipo in ['epi_ausente', 'conformidade']:
+            ja_existe = Ocorrencia.objects.filter(
+                camera=camera,
+                tipo=tipo,
+                criado_em__gte=timezone.now() - timedelta(minutes=2)
+            ).exists()
+            if ja_existe:
+                return {'status': 'ignorado', 'motivo': 'cooldown ocorrencia'}
+
+        frame_path = ''
+        if frame_b64:
+            pasta = os.path.join(settings.BASE_DIR, 'media', 'frames')
+            os.makedirs(pasta, exist_ok=True)
+            nome = f'{uuid.uuid4()}.jpg'
+            caminho = os.path.join(pasta, nome)
+            with open(caminho, 'wb') as f:
+                f.write(base64.b64decode(frame_b64))
+            frame_path = f'media/frames/{nome}'
+
+        ocorrencia = Ocorrencia.objects.create(
+            camera=camera,
+            tipo=tipo,
+            status=status_ocorrencia,
+            epis_ausentes=epis_ausentes,
+            frame_path=frame_path,
+            pessoas_detectadas=pessoas_detectadas,
+        )
+
+        if tipo in ['epi_ausente', 'equipment_fault']:
+            gerar_alerta(camera, ocorrencia)
+        return {'status': 'ok', 'ocorrencia_id': ocorrencia.id}
 
 def processar_camera(camera):
     from .models import Ocorrencia

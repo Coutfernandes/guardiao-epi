@@ -100,14 +100,14 @@ def detectar_epis(frame):
 
 def gerar_alerta(camera, ocorrencia):
     """
-    Gera alerta respeitando cooldown de 2 minutos por camera.
-    Regra RN16: aguardar 2 minutos antes de novo alerta para a mesma camera.
+    Gera alerta respeitando cooldown de 30 segundos por camera.
+    Regra RN16: aguardar 30 segundos antes de novo alerta para a mesma camera.
     """
     from .models import Alerta
     from django.utils import timezone
     from datetime import timedelta
 
-    dois_minutos_atras = timezone.now() - timedelta(minutes=2)
+    dois_minutos_atras = timezone.now() - timedelta(seconds=30)
     alerta_recente = Alerta.objects.filter(
         camera=camera,
         criado_em__gte=dois_minutos_atras

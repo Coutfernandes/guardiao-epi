@@ -9,11 +9,10 @@
 [![MIT License](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](https://choosealicense.com/licenses/mit/)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![Django](https://img.shields.io/badge/Django-6.0.3-092E20?style=flat-square&logo=django&logoColor=white)](https://djangoproject.com)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://reactjs.org)
-[![YOLOv8](https://img.shields.io/badge/YOLOv8-mAP50%3A83.8%25-FF6B35?style=flat-square)](https://ultralytics.com)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docker.com)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://reactjs.org)
+[![YOLOv8](https://img.shields.io/badge/YOLOv8-detec%C3%A7%C3%A3o%20de%20EPIs-FF6B35?style=flat-square)](https://ultralytics.com)
 
-[🌐 Demo ao Vivo](https://guardiao-epi.vercel.app) · [🐛 Reportar Bug](https://github.com/Coutfernandes/guardiao-epi/issues) · [💡 Solicitar Feature](https://github.com/Coutfernandes/guardiao-epi/issues)
+[🐛 Reportar Bug](https://github.com/Coutfernandes/guardiao-epi/issues) · [💡 Solicitar Feature](https://github.com/Coutfernandes/guardiao-epi/issues)
 
 </div>
 
@@ -31,7 +30,7 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 
 ## ✨ Principais Funcionalidades
 
-- 🎯 **Deteccao em Tempo Real** — YOLOv8 detecta pessoas e EPIs com mAP50 de 83.8%
+- 🎯 **Deteccao em Tempo Real** — YOLOv8 detecta EPIs (ver metricas do modelo abaixo)
 - 📷 **Stream ao Vivo** — visualize o video com bounding boxes diretamente no dashboard
 - 🚨 **Alertas Automaticos** — notificacoes instantaneas quando EPIs estao ausentes
 - 📊 **Dashboard Interativo** — indicadores de conformidade e status das cameras em tempo real
@@ -40,7 +39,7 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 - 🔒 **RBAC** — controle de acesso com perfis Administrador e Supervisor
 - 📝 **Log de Auditoria** — rastreamento completo de acoes dos usuarios
 - 🌐 **Edge Computing** — processamento de IA local, dados na nuvem
-- 🐳 **Deploy com Docker** — containerizado com PostgreSQL e Nginx
+- 💻 **Execução 100% local** — Django, React e SQLite, com a webcam do notebook ou uma câmera IP
 
 ---
 
@@ -48,8 +47,8 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 
 | Servico | URL |
 |---------|-----|
-| 🖥️ Frontend (Dashboard) | https://guardiao-epi.vercel.app |
-| 🔌 Backend (API REST) | https://guardiao-epi.duckdns.org/api |
+| 🖥️ Frontend (Dashboard) | http://localhost:5173 |
+| 🔌 Backend (API REST) | http://localhost:8000/api |
 | ⚙️ Admin Django |  |
 
 ---
@@ -60,11 +59,11 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.0.3-092E20?style=flat-square&logo=django&logoColor=white)
 ![DRF](https://img.shields.io/badge/Django_REST-3.17-FF1709?style=flat-square)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-316192?style=flat-square&logo=postgresql&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-Auth-000000?style=flat-square&logo=jsonwebtokens)
 
 ### Frontend
-![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8.0-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Axios](https://img.shields.io/badge/Axios-Latest-5A29E4?style=flat-square)
 ![Lucide](https://img.shields.io/badge/Lucide_React-0.383-F56565?style=flat-square)
@@ -75,9 +74,7 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 
 ### Infraestrutura
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Nginx](https://img.shields.io/badge/Nginx-1.18-009639?style=flat-square&logo=nginx&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-Hobby-000000?style=flat-square&logo=vercel&logoColor=white)
 ![Let's Encrypt](https://img.shields.io/badge/SSL-Let's_Encrypt-003A70?style=flat-square)
 
 ---
@@ -85,19 +82,16 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 ## 🏗️ Arquitetura do Sistema
 
 ```
-Camera Intelbras (RTSP local)
+Webcam do notebook (indice 0) ou camera IP (RTSP)
         ↓
-agente_guardiao.py (notebook local)
-  ├── Thread 1: Captura RTSP
-  ├── Thread 2: YOLOv8 (deteccao de pessoas e EPIs)
-  ├── Thread 3: Envio HTTPS POST para Django
-  └── Thread 4: Stream MJPEG porta 8080
-        ↓ HTTPS POST (JSON + Base64)        ↓ Ngrok (stream)
-VPS Hostinger (Docker)                  Dashboard (Vercel)
-  ├── Django REST Framework    ←——————  React 18 + Vite
-  ├── PostgreSQL 15
-  ├── Nginx + SSL (Let's Encrypt)
-  └── DuckDNS (guardiao-epi.duckdns.org)
+Django (localhost:8000)
+  ├── Stream MJPEG: /api/cameras/ID/stream/
+  ├── YOLOv8: deteccao de EPIs e pessoas
+  ├── monitor.py: grava ocorrencias e alertas (cooldown de 2 min)
+  └── SQLite (db.sqlite3)
+        ↓ API REST + JWT
+React 19 + Vite (localhost:5173)
+  └── Dashboard, Cameras, Alertas, Relatorios
 ```
 
 ---
@@ -109,10 +103,15 @@ VPS Hostinger (Docker)                  Dashboard (Vercel)
 | Modelo base | YOLOv8n (nano) |
 | Dataset | PPEKit — [Roboflow](https://universe.roboflow.com/tprashant1729/ppekit) |
 | Total de imagens | 1079 |
-| Epocas de treinamento | 30 |
-| **mAP50** | **83.8%** |
-| Precisao (Box P) | 89.0% |
-| Recall (R) | 76.7% |
+
+| Métrica | Modelo apresentado (TCC) | Modelo atual (retreinado) |
+|---------|--------------------------|---------------------------|
+| **mAP50** | **83,8%** | **74,5%** |
+| Precisão | 89,0% | 84,4% |
+| Recall | 76,7% | 66,6% |
+| Épocas | 30 | 30 |
+
+> **Nota:** o modelo atual foi retreinado no Google Colab (YOLOv8n, 30 épocas, imgsz=640, dataset PPEKit versão 1 com 1.079 imagens e 10 classes). A classe `no shoes` teve apenas 1 exemplo na validação, e a métrica dela não é confiável.
 
 ### Classes Detectadas
 
@@ -137,7 +136,6 @@ VPS Hostinger (Docker)                  Dashboard (Vercel)
 
 - [Python 3.12+](https://python.org/downloads/)
 - [Node.js 22+](https://nodejs.org/)
-- [Docker Desktop](https://docker.com/products/docker-desktop/)
 - [Git](https://git-scm.com/)
 
 ### 💻 Instalacao
@@ -165,19 +163,23 @@ pip install -r requirements.txt
 
 **4. Configure as variaveis de ambiente**
 
-```bash
-cp .env.example .env
-```
-
-Edite o `.env`:
+Crie um arquivo `.env` na raiz do projeto com:
 
 ```env
 DEBUG=True
-SECRET_KEY=sua-secret-key-aqui
+SECRET_KEY=<chave com 32 ou mais caracteres>
 DATABASE_URL=sqlite:///db.sqlite3
 ```
 
-**5. Execute as migracoes e inicie o servidor**
+**5. Crie a pasta de modelos**
+
+```bash
+mkdir models
+```
+
+Coloque em `models\` os arquivos `epi_detector.pt` e `yolov8n.pt`. Os dois sao ignorados pelo Git; o `yolov8n.pt` e baixado pela biblioteca `ultralytics` se nao existir.
+
+**6. Execute as migracoes e inicie o servidor**
 
 ```bash
 python manage.py migrate
@@ -185,7 +187,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-**6. Instale e inicie o frontend**
+**7. Instale e inicie o frontend**
 
 ```bash
 cd frontend
@@ -193,7 +195,7 @@ npm install
 npm run dev
 ```
 
-**7. Acesse no navegador**
+**8. Acesse no navegador**
 
 ```
 http://localhost:5173
@@ -201,16 +203,7 @@ http://localhost:5173
 
 ### 🐳 Deploy com Docker
 
-```bash
-# Suba os containers
-docker compose up --build -d
-
-# Aplique as migracoes
-docker compose exec web python manage.py migrate
-
-# Crie o superusuario
-docker compose exec web python manage.py createsuperuser
-```
+`Dockerfile` e `docker-compose.yml` foram usados no deploy original (VPS + PostgreSQL). Eles continuam no repositorio e **nao** sao usados na versao local.
 
 ---
 
@@ -220,36 +213,28 @@ O agente e um script independente que roda no notebook com acesso a camera:
 
 ### Instalacao do Agente
 
+O arquivo `agente_guardiao.py` ja esta na raiz do projeto clonado, e o `requirements.txt` cobre as dependencias.
+
 ```bash
-# Instale as dependencias
-pip install ultralytics opencv-python requests
-
-# Baixe o script
-curl -o agente_guardiao.py https://raw.githubusercontent.com/Coutfernandes/guardiao-epi/main/agente_guardiao.py
-
 # Crie a pasta de modelos e copie o epi_detector.pt
 mkdir models
 # Copie o epi_detector.pt para a pasta models/
 ```
 
-### Execucao do Agente
+### Execucao do Agente (opcional)
+
+> ⚠️ O agente ainda **nao** aceita webcam: o `--rtsp` e lido como texto, e o OpenCV nao abre a webcam com `"0"`. A webcam funciona pelo stream do Django.
 
 ```bash
 python agente_guardiao.py \
-  --rtsp "rtsp://admin:senha@192.168.0.14:554/cam/realmonitor?channel=1&subtype=1" \
-  --django "https://guardiao-epi.duckdns.org/api/deteccao/receber/" \
+  --rtsp "rtsp://USUARIO:SENHA@192.168.0.14:554/cam/realmonitor?channel=1&subtype=1" \
+  --django "http://localhost:8000/api/deteccao/receber/" \
   --camera-id 1
 ```
 
-### Stream ao Vivo (Ngrok)
+### Stream ao vivo
 
-```bash
-# Configure o token do Ngrok
-ngrok config add-authtoken SEU_TOKEN
-
-# Exponha o stream
-ngrok http 8080
-```
+Cadastre a camera em **Cameras > Adicionar** com **URL Stream** `0` (webcam do notebook) ou com a URL RTSP da camera IP.
 
 ---
 
@@ -261,19 +246,20 @@ ngrok http 8080
 │   ├── 📁 authentication/    # JWT, Usuarios, Log de Auditoria
 │   ├── 📁 cameras/           # Cameras, Stream MJPEG, Config EPI
 │   └── 📁 deteccao/          # Ocorrencias, Alertas, Pipeline YOLOv8
+│       └── 📄 monitor.py     # Registro a partir do stream
 ├── 📁 config/                # settings.py, urls.py
 ├── 📁 frontend/
-│   ├── 📁 src/
-│   │   ├── 📁 components/    # Layout, Sidebar
-│   │   ├── 📁 context/       # AuthContext (JWT)
-│   │   ├── 📁 pages/         # Dashboard, Cameras, Alertas, Relatorios
-│   │   └── 📁 services/      # api.js (Axios)
-│   └── 📄 vercel.json        # Rewrites React Router
+│   └── 📁 src/
+│       ├── 📁 components/    # Layout, Sidebar
+│       ├── 📁 context/       # AuthContext (JWT)
+│       ├── 📁 pages/         # Dashboard, Cameras, Alertas, Relatorios
+│       └── 📁 services/      # api.js (Axios)
+├── 📁 media/                 # Imagens das ocorrencias
+├── 📁 models/                # epi_detector.pt e yolov8n.pt (ignorados pelo Git)
 ├── 📄 agente_guardiao.py     # Agente de borda local (4 threads)
-├── 📄 Dockerfile
-├── 📄 docker-compose.yml
-├── 📄 requirements.txt       # Completo (com YOLOv8)
-└── 📄 requirements-server.txt # Sem YOLOv8 (deploy VPS)
+├── 📄 Dockerfile             # opcional, nao usado localmente
+├── 📄 docker-compose.yml     # opcional, nao usado localmente
+└── 📄 requirements.txt       # Completo (com YOLOv8)
 ```
 
 ---
@@ -325,7 +311,6 @@ Este projeto esta sob a licenca MIT. Veja o arquivo [LICENSE](LICENSE.) para mai
 
 - Dataset [PPEKit](https://universe.roboflow.com/tprashant1729/ppekit) disponibilizado no Roboflow Universe
 - [Ultralytics YOLOv8](https://ultralytics.com) pelo framework de deteccao de objetos
-- [DuckDNS](https://www.duckdns.org) pelo dominio gratuito
 - [Let's Encrypt](https://letsencrypt.org) pelo certificado SSL gratuito
 - Icones por [Lucide Icons](https://lucide.dev)
 

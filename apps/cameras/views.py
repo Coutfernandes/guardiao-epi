@@ -39,9 +39,9 @@ CORES = {
 def gerar_frames(url_stream, camera_id=None):
     from apps.deteccao.services import carregar_modelo_epi
     
+    model_epi = carregar_modelo_epi()
     cap = cv2.VideoCapture(normalizar_fonte(url_stream))
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-    model_epi = carregar_modelo_epi()
     
     CLASSES_EPI = {
         0: 'gloves', 1: 'goggles', 2: 'helmet', 3: 'no gloves',
@@ -61,7 +61,7 @@ def gerar_frames(url_stream, camera_id=None):
 
         if contador % 10 == 0:
             frame_resized = cv2.resize(frame, (320, 320))
-            ultimo_resultado = model_epi(frame_resized, verbose=False)
+            ultimo_resultado = model_epi(frame_resized, imgsz=320, verbose=False)
 
         resultados = ultimo_resultado
         

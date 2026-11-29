@@ -20,9 +20,9 @@
 
 ## 📋 Sobre o Projeto
 
-O **Guardiao EPI** e um sistema distribuido de monitoramento de seguranca do trabalho que utiliza **Inteligencia Artificial** para detectar automaticamente se trabalhadores estao usando os Equipamentos de Protecao Individual (EPIs) obrigatorios em ambientes industriais.
+O **Guardiao EPI** e um sistema de monitoramento de seguranca do trabalho que utiliza **Inteligencia Artificial** para detectar o uso de Equipamentos de Protecao Individual (EPIs).
 
-O sistema captura video em tempo real via cameras IP, processa os frames localmente com o modelo **YOLOv8** treinado para detectar 10 classes de EPIs, e envia os resultados para um servidor na nuvem que gera alertas automaticos e relatorios gerenciais.
+O sistema roda localmente: o Django captura o video da webcam do notebook (ou, opcionalmente, de uma camera IP via RTSP), analisa os quadros com um modelo **YOLOv8** de 10 classes (presenca e ausencia de luvas, oculos, capacete, botina e colete), grava ocorrencias e alertas em um banco SQLite e gera relatorios em PDF.
 
 > 💡 Projeto desenvolvido como **Trabalho de Conclusao de Curso (TCC) — 2026**
 
@@ -33,12 +33,11 @@ O sistema captura video em tempo real via cameras IP, processa os frames localme
 - 🎯 **Deteccao em Tempo Real** — YOLOv8 detecta EPIs (ver metricas do modelo abaixo)
 - 📷 **Stream ao Vivo** — visualize o video com bounding boxes diretamente no dashboard
 - 🚨 **Alertas Automaticos** — O Dashboard atualiza alertas e ocorrencias a cada 30 segundos
-- 📊 **Dashboard Interativo** — indicadores de conformidade e status das cameras em tempo real
+- 📊 **Dashboard Interativo** — indicadores de conformidade e status das cameras, atualizado a cada 30 segundos
 - 📄 **Relatorios em PDF** — exportacao de dados de ocorrencias com um clique
-- ⚙️ **Configuracao por Camera** — defina quais EPIs sao obrigatorios por setor. A tela de EPIs obrigatorios por camera salva as escolhas, mas elas ainda nao filtram o que e gravado
-- 🔒 **Autenticacao JWT** — login obrigatorio para acessar a API. O perfil (administrador ou supervisor) e gravado no cadastro e devolvido no login; a restricao de acoes por perfil ainda nao esta implementada.
+- ⚙️ **Configuracao por Camera** — defina quais EPIs sao obrigatorios por camera. A tela de EPIs obrigatorios por camera salva as escolhas, mas elas ainda nao filtram o que e gravado no stream e no agente
+- 🔒 **Autenticacao JWT** — login obrigatorio para acessar a API, exceto /api/deteccao/receber/, usado pelo agente. O perfil (administrador ou supervisor) e gravado no cadastro e devolvido no login; a restricao de acoes por perfil ainda nao esta implementada.
 - 📝 **Log de Auditoria** — rastreamento completo de acoes dos usuarios
-- 🌐 **Edge Computing** — processamento de IA local, dados na nuvem
 - 💻 **Execução 100% local** — Django, React e SQLite, com a webcam do notebook ou uma câmera IP
 
 ---
@@ -249,17 +248,18 @@ python agente_guardiao.py --rtsp "rtsp://USUARIO:SENHA@192.168.0.14:554/cam/real
 │   ├── 📁 authentication/    # JWT, Usuarios, Log de Auditoria
 │   ├── 📁 cameras/           # Cameras, Stream MJPEG, Config EPI
 │   └── 📁 deteccao/          # Ocorrencias, Alertas, Pipeline YOLOv8
-│       └── 📄 monitor.py     # Registro a partir do stream
+│       ├── 📄 monitor.py     # Registro a partir do stream
+│       └── 📄 scheduler.py   # Agendador (desativado)
 ├── 📁 config/                # settings.py, urls.py
 ├── 📁 frontend/
 │   └── 📁 src/
-│       ├── 📁 components/    # Layout, Sidebar
+│       ├── 📁 components/    # Layout.jsx
 │       ├── 📁 context/       # AuthContext (JWT)
-│       ├── 📁 pages/         # Dashboard, Cameras, Alertas, Relatorios
+│       ├── 📁 pages/         # Dashboard, Cameras, Alertas, Relatorios, Login, ConfiguracaoEPIs
 │       └── 📁 services/      # api.js (Axios)
 ├── 📁 media/                 # Imagens das ocorrencias
 ├── 📁 models/                # epi_detector.pt e yolov8n.pt (ignorados pelo Git)
-├── 📄 agente_guardiao.py     # Agente de borda local (4 threads)
+├── 📄 agente_guardiao.py     # Agente de borda local (captura, IA e stream, com uma thread por envio)
 ├── 📄 Dockerfile             # opcional, nao usado localmente
 ├── 📄 docker-compose.yml     # opcional, nao usado localmente
 └── 📄 requirements.txt       # Completo (com YOLOv8)
@@ -273,6 +273,7 @@ python agente_guardiao.py --rtsp "rtsp://USUARIO:SENHA@192.168.0.14:554/cam/real
 |--------|----------|-----------|
 | POST | `/api/auth/login/` | Login — retorna tokens JWT |
 | POST | `/api/auth/logout/` | O logout limpa a sessao no navegador. A invalidacao do refresh token no servidor exige o app token_blacklist do SimpleJWT, que nao esta instalado. |
+| POST | `/api/auth/token/refresh/` | Renovar o access token a partir do refresh token |
 | GET | `/api/cameras/` | Listar cameras |
 | POST | `/api/cameras/{id}/verificar/` | Verificar status RTSP |
 | GET | `/api/cameras/{id}/stream/` | Stream MJPEG ao vivo |
@@ -281,6 +282,8 @@ python agente_guardiao.py --rtsp "rtsp://USUARIO:SENHA@192.168.0.14:554/cam/real
 | PATCH | `/api/deteccao/alertas/{id}/reconhecer/` | Reconhecer alerta |
 | POST | `/api/deteccao/receber/` | Receber dados do agente (publico) |
 | GET | `/api/deteccao/relatorio/pdf/` | Gerar relatorio PDF |
+
+> O endpoint `stream/` exige `?token=` (access token JWT) e devolve 503 se a camera estiver offline.
 
 ---
 

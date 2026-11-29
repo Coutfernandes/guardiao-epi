@@ -164,12 +164,12 @@ def registrar_deteccao(camera_id, tipo, status_ocorrencia, pessoas_detectadas=0,
             if ja_existe:
                 return {'status': 'ignorado', 'motivo': 'cooldown equipment_fault'}
 
-        # Cooldown 2 minutos para epi_ausente e conformidade
+        # Cooldown 30 segundos para epi_ausente e conformidade
         if tipo in ['epi_ausente', 'conformidade']:
             ja_existe = Ocorrencia.objects.filter(
                 camera=camera,
                 tipo=tipo,
-                criado_em__gte=timezone.now() - timedelta(minutes=2)
+                criado_em__gte=timezone.now() - timedelta(seconds=30)
             ).exists()
             if ja_existe:
                 return {'status': 'ignorado', 'motivo': 'cooldown ocorrencia'}
